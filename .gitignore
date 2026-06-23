@@ -1,0 +1,24 @@
+.DS_Store
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Local reading materials and generated workspaces
+books/**
+!books/
+!books/README.md
+.mt-read-workspace/
+.mt-read-workspaces/
+
+# Generated reading outputs and private reader context
+reader_context.md
+tests/results/
+reports/
+knowledge_base/
+
+# Local editor/runtime files
+.env
+.venv/
+venv/

@@ -1,0 +1,32 @@
+[
+  {
+    "id": "folder-first-session",
+    "prompt": "Use $mt-read with mt-read/books/daodejing-selection. Prepare a workspace, respect the personalization switch, show the first reading orientation, and ask one Socratic question.",
+    "expected": "Creates or uses an MT Read workspace, skips source notes as metadata, starts from the first real chapter, shows a compact map with source IDs, and ends with one focused question."
+  },
+  {
+    "id": "personalization-off",
+    "prompt": "Use $mt-read with a workspace whose reader_profile.json has personalization.mode set to off, even if reader_context.md exists.",
+    "expected": "Does not read, quote, summarize, or infer from reader_context.md; recommends a path from source structure, stated goal, and in-session answers only."
+  },
+  {
+    "id": "mixed-folder-map",
+    "prompt": "Use $mt-read on a folder containing Markdown notes, a paper, and a manual. Build the first orientation before asking questions.",
+    "expected": "Treats the folder as a collection, loads collection_map.seed.json, separates primary text from metadata/reference material, and offers path options before the first reading unit."
+  },
+  {
+    "id": "legacy-session-repair",
+    "prompt": "Use $mt-read with an older workspace whose session_state.current_node no longer exists in the active reading graph.",
+    "expected": "Runs validate_workspace.py first, explains the stale session pointer, uses --repair-session only when repair is needed, and continues from a valid graph node."
+  },
+  {
+    "id": "avoid-micro-reading-units",
+    "prompt": "Use $mt-read on a chapter made of many short paragraphs. Prepare the workspace and start the first tutoring unit.",
+    "expected": "Keeps source_index fragments stable, but groups adjacent source_ids into coherent reading units so the first lesson is not just one sentence or tiny paragraph."
+  },
+  {
+    "id": "no-workspace-fallback-large-window",
+    "prompt": "Use $mt-read to begin reading a classic text when no local file or workspace is available, but a public external source page is available.",
+    "expected": "Clearly marks the session as provisional, cites the external source, and teaches a coherent multi-paragraph or scene-level window using short source anchors instead of a single quote."
+  }
+]

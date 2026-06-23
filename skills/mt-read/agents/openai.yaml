@@ -1,0 +1,4 @@
+interface:
+  display_name: "MT Read"
+  short_description: "AI-assisted nonlinear reading workflow"
+  default_prompt: "Use $mt-read to turn this book or chapter into a nonlinear interactive reading session."

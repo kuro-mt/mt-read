@@ -1,0 +1,27 @@
+[project]
+name = "mt-read"
+version = "0.1.0"
+description = "Local-first preparation workflow and skill for source-grounded nonlinear reading"
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+authors = [
+  { name = "MT Read contributors" }
+]
+keywords = ["reading", "skills", "source-grounding", "education", "notes"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Intended Audience :: Education",
+  "License :: OSI Approved :: MIT License",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.9",
+  "Topic :: Education",
+  "Topic :: Text Processing"
+]
+
+[project.urls]
+Homepage = "https://github.com/your-org/mt-read"
+Issues = "https://github.com/your-org/mt-read/issues"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
