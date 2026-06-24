@@ -20,8 +20,8 @@ classifiers = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/your-org/mt-read"
-Issues = "https://github.com/your-org/mt-read/issues"
+Homepage = "https://github.com/kuro-mt/mt-read"
+Issues = "https://github.com/kuro-mt/mt-read/issues"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
