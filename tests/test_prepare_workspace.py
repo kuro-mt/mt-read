@@ -128,6 +128,152 @@ class PrepareWorkspaceTests(unittest.TestCase):
             self.assertEqual(reader_profile["personalization"]["mode"], "on")
             self.assertTrue(reader_profile["personalization"]["use_reader_context"])
 
+    def test_profile_personalization_is_preserved_without_cli_override(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source = root / "book.md"
+            profile = root / "reader_profile.json"
+            source.write_text("# Chapter\n\nA passage with body text.\n", encoding="utf-8")
+            profile.write_text(
+                json.dumps(
+                    {
+                        "reader_id": "profile-user",
+                        "preferred_language": "en",
+                        "goal": "custom goal",
+                        "background": [],
+                        "constraints": [],
+                        "interests": [],
+                        "use_cases": [],
+                        "available_time": "unknown",
+                        "preferred_depth": "normal",
+                        "personalization": {
+                            "mode": "off",
+                            "use_reader_context": False,
+                            "decision_source": "profile",
+                            "notes": "profile disables context",
+                        },
+                        "reader_context": {
+                            "path": None,
+                            "format": "unknown",
+                            "summary": "",
+                            "signals": {
+                                "current_projects": [],
+                                "interests": [],
+                                "background": [],
+                                "constraints": [],
+                                "recommendation_implications": [],
+                            },
+                        },
+                        "known_concepts": [],
+                        "unknown_concepts": [],
+                    }
+                ),
+                encoding="utf-8",
+            )
+            out_dir = root / "workspace"
+
+            self.run_prepare(source, out_dir, "--profile", str(profile))
+
+            reader_profile = json.loads((out_dir / "reader_profile.json").read_text(encoding="utf-8"))
+            self.assertEqual(reader_profile["personalization"]["mode"], "off")
+            self.assertEqual(reader_profile["personalization"]["decision_source"], "profile")
+            self.assertFalse(reader_profile["personalization"]["use_reader_context"])
+
+    def test_cli_personalization_overrides_profile(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source = root / "book.md"
+            profile = root / "reader_profile.json"
+            source.write_text("# Chapter\n\nA passage with body text.\n", encoding="utf-8")
+            profile.write_text(
+                json.dumps(
+                    {
+                        "reader_id": "profile-user",
+                        "preferred_language": "en",
+                        "goal": "custom goal",
+                        "background": [],
+                        "constraints": [],
+                        "interests": [],
+                        "use_cases": [],
+                        "available_time": "unknown",
+                        "preferred_depth": "normal",
+                        "personalization": {
+                            "mode": "off",
+                            "use_reader_context": False,
+                            "decision_source": "profile",
+                            "notes": "profile disables context",
+                        },
+                        "reader_context": {
+                            "path": None,
+                            "format": "unknown",
+                            "summary": "",
+                            "signals": {
+                                "current_projects": [],
+                                "interests": [],
+                                "background": [],
+                                "constraints": [],
+                                "recommendation_implications": [],
+                            },
+                        },
+                        "known_concepts": [],
+                        "unknown_concepts": [],
+                    }
+                ),
+                encoding="utf-8",
+            )
+            out_dir = root / "workspace"
+
+            self.run_prepare(source, out_dir, "--profile", str(profile), "--personalization", "ask")
+
+            reader_profile = json.loads((out_dir / "reader_profile.json").read_text(encoding="utf-8"))
+            self.assertEqual(reader_profile["personalization"]["mode"], "ask")
+            self.assertEqual(reader_profile["personalization"]["decision_source"], "cli")
+
+    def test_title_only_source_fails_before_writing_invalid_workspace(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source = root / "title-only.md"
+            out_dir = root / "workspace"
+            source.write_text("# Only Title\n", encoding="utf-8")
+
+            result = subprocess.run(
+                [sys.executable, str(PREPARE_SCRIPT), str(source), "--out", str(out_dir)],
+                cwd=PROJECT_ROOT,
+                text=True,
+                capture_output=True,
+            )
+
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("No readable text fragments were produced", result.stderr or result.stdout)
+            self.assertFalse((out_dir / "source_index.json").exists())
+
+    def test_long_punctuation_free_paragraph_obeys_max_chars(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source = root / "book.md"
+            source.write_text("# Chapter\n\n" + ("x" * 1200) + "\n", encoding="utf-8")
+            out_dir = root / "workspace"
+
+            self.run_prepare(source, out_dir, "--max-chars", "500", "--unit-target-chars", "0")
+
+            source_index = json.loads((out_dir / "source_index.json").read_text(encoding="utf-8"))
+            lengths = [len(fragment["text"]) for fragment in source_index["fragments"]]
+            self.assertEqual(lengths, [500, 500, 200])
+
+    def test_explicit_hidden_source_root_is_scanned(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source_dir = root / ".hidden-source"
+            source_dir.mkdir()
+            (source_dir / "book.md").write_text("# Chapter\n\nHidden source body.\n", encoding="utf-8")
+            out_dir = root / "workspace"
+
+            self.run_prepare(source_dir, out_dir)
+
+            source_index = json.loads((out_dir / "source_index.json").read_text(encoding="utf-8"))
+            self.assertEqual(source_index["document_count"], 1)
+            self.assertEqual(source_index["documents"][0]["relative_path"], "book.md")
+
     def test_validator_rejects_invalid_collection_type(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

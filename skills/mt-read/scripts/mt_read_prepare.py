@@ -283,6 +283,9 @@ def split_paragraphs(block: str, max_chars: int) -> list[str]:
             continue
 
         sentences = re.split(r"(?<=[.!?。！？])\s+", clean)
+        if len(sentences) == 1 and len(sentences[0]) > max_chars:
+            chunks.extend(sentences[0][start : start + max_chars] for start in range(0, len(sentences[0]), max_chars))
+            continue
         current: list[str] = []
         current_len = 0
         for sentence in sentences:
@@ -379,7 +382,11 @@ def collect_candidate_files(source_path: Path) -> tuple[list[Path], list[Path]]:
     supported: list[Path] = []
     unsupported: list[Path] = []
     for path in sorted(source_path.rglob("*")):
-        if any(should_skip_dir(parent) for parent in path.parents if parent != source_path.parent):
+        if any(
+            should_skip_dir(parent)
+            for parent in path.parents
+            if parent not in {source_path, source_path.parent}
+        ):
             continue
         if not path.is_file():
             continue
@@ -558,8 +565,19 @@ def detect_context_format(path: Path) -> str:
     return "unknown"
 
 
-def attach_reader_context(profile: dict, context_path: Path | None, out_dir: Path, personalization: str) -> dict:
-    profile = set_personalization(profile, personalization, "cli")
+def attach_reader_context(
+    profile: dict,
+    context_path: Path | None,
+    out_dir: Path,
+    personalization: str | None,
+) -> dict:
+    if personalization is None:
+        personalization = profile.get("personalization", {}).get("mode") or "ask"
+        decision_source = profile.get("personalization", {}).get("decision_source") or "profile"
+    else:
+        decision_source = "cli"
+
+    profile = set_personalization(profile, personalization, decision_source)
 
     if personalization == "off":
         stale_context = out_dir / "reader_context.md"
@@ -883,6 +901,10 @@ def prepare_workspace(args: argparse.Namespace) -> None:
     all_text = "\n\n".join(document.text for document in documents)
     language = args.language or detect_language(all_text)
     fragments = build_fragments(documents, args.max_chars)
+    if not fragments:
+        raise SystemExit(
+            "No readable text fragments were produced. Check that the source files contain body text, not only headings or empty files."
+        )
     title = args.title or (source_path.name if source_path.is_dir() else documents[0].title)
     collection_type = infer_collection_type(documents, args.kind)
 
@@ -907,7 +929,9 @@ def prepare_workspace(args: argparse.Namespace) -> None:
     }
 
     profile = load_profile(Path(args.profile).expanduser().resolve() if args.profile else None, language)
-    personalization = "on" if args.reader_info and args.personalization == "ask" else args.personalization
+    personalization = args.personalization
+    if args.reader_info and personalization in {None, "ask"}:
+        personalization = "on"
     profile = attach_reader_context(
         profile,
         Path(args.reader_info).expanduser().resolve() if args.reader_info else None,
@@ -997,9 +1021,9 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--reader-info", help="Optional personal profile, whoami.md, or notes file for recommendations")
     parser.add_argument(
         "--personalization",
-        default="ask",
+        default=None,
         choices=["ask", "on", "off"],
-        help="Whether recommendations may use personal context. Default: ask.",
+        help="Whether recommendations may use personal context. Default: use profile setting, or ask when no profile is provided.",
     )
     parser.add_argument(
         "--out",

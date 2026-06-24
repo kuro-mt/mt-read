@@ -1,8 +1,18 @@
 # MT Read
 
+一个本地优先、来源可追溯的 AI 非线性阅读 Skill。它把 Markdown/TXT 书籍、论文、手册、课程和资料文件夹整理成结构化阅读工作区，支持全局导读、个性化阅读路径、苏格拉底式问答、理解检测和知识库沉淀。
+
 MT Read is a local-first skill and deterministic preparation workflow for AI-assisted nonlinear reading. It turns Markdown or plain-text books, papers, manuals, course notes, essays, transcripts, or mixed source folders into a source-grounded workspace that an agent can use for reading maps, Socratic tutoring, comprehension checks, reports, and reusable notes.
 
 MT Read is not an ebook reader and does not call an LLM during preparation. The scripts only index local text and create seed JSON files. Interpretation, tutoring, and report writing happen later through the `mt-read` skill.
+
+## Highlights
+
+- Local-first processing with no LLM calls during workspace preparation.
+- Stable source IDs that keep questions, annotations, and reports traceable.
+- Folder-level support for books, paper collections, manuals, courses, and mixed research material.
+- Explicit opt-in personalization using a reader profile or local notes.
+- Deterministic Python preparation and validation scripts with no runtime dependencies.
 
 ## Status
 
